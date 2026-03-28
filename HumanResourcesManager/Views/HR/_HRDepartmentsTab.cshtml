@@ -1,0 +1,130 @@
+@model LeaveRequestViewDTO
+@using HumanResourcesManager.DAL.Enum
+
+@{
+    ViewData["Title"] = "Duyệt đơn xin nghỉ";
+}
+
+<h2 class="mb-4">Danh sách đơn xin nghỉ cần duyệt</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<table class="table table-bordered table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Nhân viên</th>
+            <th>Loại nghỉ</th>
+            <th>Từ ngày</th>
+            <th>Đến ngày</th>
+            <th>Lý do</th>
+            <th>Trạng thái</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model == null || Model.Records == null || !Model.Records.Any())
+        {
+            <tr>
+                <td colspan="7" class="text-center py-4">Không có đơn xin nghỉ nào cần duyệt.</td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var item in Model.Records)
+            {
+                <tr>
+                    <td>@item.EmployeeName</td>
+                    <td>@item.LeaveTypeName</td>
+                    <td>@item.FromDate.ToString("dd/MM/yyyy")</td>
+                    <td>@item.ToDate.ToString("dd/MM/yyyy")</td>
+                    <td>-</td>
+                    <td>
+                        <span class="badge
+                            @(item.Status == RequestStatus.Pending ? "bg-warning" :
+                              item.Status == RequestStatus.Approved ? "bg-success" : "bg-danger")">
+                            @item.Status
+                        </span>
+                    </td>
+                    <td>
+                        @if (item.Status == RequestStatus.Pending)
+                        {
+                            <form asp-action="Approve" method="post" style="display:inline-block; margin-right: 8px;">
+                                <input type="hidden" name="LeaveRequestId" value="@item.LeaveRequestId" />
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-success btn-sm">Duyệt</button>
+                            </form>
+
+                            <button type="button"
+                                    class="btn btn-danger btn-sm"
+                                    onclick="showRejectModal(@item.LeaveRequestId)">
+                                Từ chối
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
+
+<!-- Modal Từ chối -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Từ chối đơn xin nghỉ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="rejectForm" asp-action="Reject" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="rejectLeaveRequestId" name="LeaveRequestId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Lý do từ chối <span class="text-danger">*</span></label>
+                        <textarea id="rejectComments" name="Comments" class="form-control" rows="4"
+                                  placeholder="Nhập lý do từ chối..." required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger" onclick="submitReject()">Xác nhận từ chối</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showRejectModal(leaveRequestId) {
+            document.getElementById("rejectLeaveRequestId").value = leaveRequestId;
+            document.getElementById("rejectComments").value = "";
+            var modal = new bootstrap.Modal(document.getElementById('rejectModal'));
+            modal.show();
+        }
+
+        function submitReject() {
+            const comments = document.getElementById("rejectComments").value.trim();
+            if (comments === "") {
+                alert("Vui lòng nhập lý do từ chối!");
+                return;
+            }
+            document.getElementById("rejectForm").submit();
+        }
+    </script>
+}
